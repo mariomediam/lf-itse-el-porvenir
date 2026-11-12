@@ -4272,7 +4272,9 @@ class LicenciaFuncionamientoPdfView(APIView):
                 right_limit = fields_right
             c.setFont('Helvetica-Bold', label_font_size)
             c.drawString(fields_x, y_pos, label)
-            colon_x = fields_x + label_w
+            label_end = fields_x + c.stringWidth(label, 'Helvetica-Bold', label_font_size)
+            space_w = c.stringWidth(' ', 'Helvetica-Bold', label_font_size)
+            colon_x = max(fields_x + label_w, label_end + space_w)
             c.setFont('Helvetica-Bold', fs_field)
             c.drawString(colon_x, y_pos, ':')
             value_x = colon_x + 2 * mm
@@ -4378,12 +4380,17 @@ class LicenciaFuncionamientoPdfView(APIView):
         current_y -= line_h
 
         # TIPO DE ANUNCIO (optional) + MEDIDAS
+        # Medidas stay in the right column and must not move the horario row.
+        # That row sits under tipo de anuncio, or under área comercial when there is no anuncio.
+        medidas_bottom = None
+        horario_right = fields_right
         if tipo_letrero:
             medidas_zone_w = 60 * mm if medidas else 0
             anuncio_right = fields_right - medidas_zone_w if medidas else fields_right
             current_y = draw_field('TIPO DE ANUNCIO', tipo_letrero, current_y, right_limit=anuncio_right)
 
             if medidas:
+                horario_right = anuncio_right
                 medidas_x = fields_right - medidas_zone_w + 2 * mm
                 row_y = current_y + line_h
                 c.setFont('Helvetica-Bold', fs_field)
@@ -4395,10 +4402,7 @@ class LicenciaFuncionamientoPdfView(APIView):
                     y_m = row_y - (i * line_h)
                     c.drawString(medidas_val_x, y_m, medida)
                     c.line(medidas_val_x, y_m - 1, fields_right, y_m - 1)
-                # Extra rows grow downward; keep horario, glosa and the date below them.
                 medidas_bottom = row_y - (len(medida_items) * line_h)
-                if medidas_bottom < current_y:
-                    current_y = medidas_bottom
 
         # HORARIO DE ATENCI\u00d3N (optional)
         if hora_desde and hora_hasta:
@@ -4406,7 +4410,12 @@ class LicenciaFuncionamientoPdfView(APIView):
             current_y = draw_field(
                 u'HORARIO DE ATENCI\u00d3N', horario_texto, current_y,
                 label_font_size=fs_horario_label,
+                right_limit=horario_right,
             )
+
+        # Glosa and the date clear any medidas that hang below the left column.
+        if medidas_bottom is not None and medidas_bottom < current_y:
+            current_y = medidas_bottom
 
         # ── GLOSA ──
         if glosa:
