@@ -4162,7 +4162,7 @@ class LicenciaFuncionamientoPdfView(APIView):
         direccion = f'{lic.get('direccion') or ''}, DISTRITO EL PORVENIR'
         actividad = lic.get('actividad') or '-'
         area_val = lic.get('area')
-        area_texto = f"{int(area_val)} m\u00b2" if area_val is not None else '-'
+        area_texto = f"{area_val:.2f} m\u00b2" if area_val is not None else '-'
         zonificacion_codigo = lic.get('zonificacion_codigo') or 'RDM'
         tipo_letrero = lic.get('tipo_letrero_nombre') or ''
         medidas = lic.get('medidas') or ''
